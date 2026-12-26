@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	wersja       = "1.2"
+	wersja       = "1.2.1"
 	plikGry      = "ThimbleweedPark.ggpack1"
 	plikLatki    = "ThimbleweedPark.ggpack4"
 	plikZnacznik = "spolszczenie-pl.json"

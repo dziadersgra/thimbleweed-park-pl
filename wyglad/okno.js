@@ -45,7 +45,7 @@ if (!window.akcja) {
   const p = new URLSearchParams(location.search).get("podglad") || "brak";
   window.akcja = a => console.log("akcja:", a);
   pokaz({
-    wersja: "1.2", stan: { nic: "", blad: "brak", nowa: "starsze", pobieranie: "starsze", bezsieci: "brak" }[p] ?? p,
+    wersja: "1.2.1", stan: { nic: "", blad: "brak", nowa: "starsze", pobieranie: "starsze", bezsieci: "brak" }[p] ?? p,
     nowa: p === "nowa" || p === "pobieranie" ? "1.3" : "", launcher: p === "nowa", bezSieci: p === "bezsieci", praca: "Pobieram wersję 1.3: 42%",
     folder: p === "nic" ? "" : "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Thimbleweed Park",
     komunikat: p === "blad" ? "Windows nie pozwala zapisać w folderze gry. Zamknij grę, a jeśli to nie pomoże, uruchom instalator jako administrator."
