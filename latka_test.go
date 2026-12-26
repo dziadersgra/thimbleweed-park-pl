@@ -85,6 +85,35 @@ func TestAktualizacja(t *testing.T) {
 	maStan(t, dir, stanAktualne)
 }
 
+func TestNieCofaNowszejWersji(t *testing.T) {
+	dir, res := gra(t)
+	cel := filepath.Join(res, plikLatki)
+	os.WriteFile(cel, []byte("przyszła łatka"), 0o644)
+	os.WriteFile(filepath.Join(res, plikZnacznik), []byte(`{"wersja":"99.0","sha256":"`+suma([]byte("przyszła łatka"))+`"}`), 0o644)
+	maStan(t, dir, stanNowsze)
+	if !errors.Is(instaluj(dir), errNowsza) {
+		t.Fatal("cofnęło nowszą wersję")
+	}
+	if b, _ := os.ReadFile(cel); string(b) != "przyszła łatka" {
+		t.Fatal("zmieniło łatkę")
+	}
+	if err := odinstaluj(dir); err != nil {
+		t.Fatal(err)
+	}
+	maStan(t, dir, stanBrak)
+}
+
+func TestNowsza(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		chce bool
+	}{{"1.1", "1.0", true}, {"1.0", "1.1", false}, {"1.1", "1.1", false}, {"1.10", "1.9", true}, {"1.1.1", "1.1", true}, {"1.1", "1.1.1", false}, {"", "1.0", false}} {
+		if nowsza(c.a, c.b) != c.chce {
+			t.Errorf("nowsza(%q, %q) != %v", c.a, c.b, c.chce)
+		}
+	}
+}
+
 func TestZlyFolder(t *testing.T) {
 	d := t.TempDir()
 	if !errors.Is(instaluj(d), errBrakGry) || pliki(d) != 0 {

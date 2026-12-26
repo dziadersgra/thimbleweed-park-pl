@@ -13,11 +13,12 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
 const (
-	wersja       = "1.1"
+	wersja       = "1.1.1"
 	plikGry      = "ThimbleweedPark.ggpack1"
 	plikLatki    = "ThimbleweedPark.ggpack4"
 	plikZnacznik = "spolszczenie-pl.json"
@@ -38,6 +39,7 @@ var starszeWydania = map[string]bool{
 var (
 	errBrakGry = errors.New("w tym folderze nie ma plików Thimbleweed Park")
 	errObcy    = errors.New("w folderze gry jest inny plik ThimbleweedPark.ggpack4, który nie pochodzi z tego spolszczenia, więc go nie usuwam")
+	errNowsza  = errors.New("w grze jest nowsza wersja spolszczenia niż w tym launcherze. Pobierz najnowszy launcher albo najpierw usuń spolszczenie")
 	errBrak    = errors.New("spolszczenie nie jest zainstalowane")
 )
 
@@ -45,6 +47,7 @@ const (
 	stanBrak     = "brak"     // nie ma pliku ggpack4
 	stanAktualne = "aktualne" // ta wersja łatki
 	stanStarsze  = "starsze"  // inna wersja tego spolszczenia
+	stanNowsze   = "nowsze"   // wersja tego spolszczenia nowsza niż w tym launcherze
 	stanObce     = "obce"     // ggpack4 z innej modyfikacji
 )
 
@@ -89,6 +92,24 @@ func czytajZnacznik(d string) (z znacznik) {
 	return z
 }
 
+// nowsza porównuje wersje liczbami, więc 1.10 jest nowsza niż 1.9.
+func nowsza(a, b string) bool {
+	x, y := strings.Split(a, "."), strings.Split(b, ".")
+	for i := 0; i < max(len(x), len(y)); i++ {
+		m, n := 0, 0
+		if i < len(x) {
+			m, _ = strconv.Atoi(x[i])
+		}
+		if i < len(y) {
+			n, _ = strconv.Atoi(y[i])
+		}
+		if m != n {
+			return m > n
+		}
+	}
+	return false
+}
+
 // sprawdz mówi, co jest teraz w folderze gry.
 func sprawdz(dir string) (string, error) {
 	d, err := folderPlikow(dir)
@@ -103,7 +124,13 @@ func sprawdz(dir string) (string, error) {
 		return "", err
 	case s == suma(latka):
 		return stanAktualne, nil
-	case s == czytajZnacznik(d).Sha256 || starszeWydania[s]:
+	case starszeWydania[s]:
+		return stanStarsze, nil
+	}
+	if z := czytajZnacznik(d); s == z.Sha256 {
+		if nowsza(z.Wersja, wersja) {
+			return stanNowsze, nil
+		}
 		return stanStarsze, nil
 	}
 	return stanObce, nil
@@ -114,6 +141,9 @@ func instaluj(dir string) error {
 	stan, err := sprawdz(dir)
 	if err != nil {
 		return err
+	}
+	if stan == stanNowsze {
+		return errNowsza
 	}
 	d, _ := folderPlikow(dir)
 	cel := filepath.Join(d, plikLatki)

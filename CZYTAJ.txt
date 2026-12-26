@@ -1,5 +1,5 @@
 THIMBLEWEED PARK PO POLSKU
-Nieoficjalne, fanowskie spolszczenie, wersja 1.1
+Nieoficjalne, fanowskie spolszczenie, wersja 1.1.1
 
 INSTALACJA RĘCZNA
 1. Zamknij grę.

@@ -37,7 +37,7 @@ var wyglad embed.FS
 type Stan struct {
 	Wersja    string `json:"wersja"`
 	Folder    string `json:"folder"`
-	Lata      string `json:"stan"` // "", brak, aktualne, starsze, obce
+	Lata      string `json:"stan"` // "", brak, aktualne, starsze, nowsze, obce
 	Komunikat string `json:"komunikat"`
 	Blad      bool   `json:"blad"`
 	Admin     bool   `json:"admin"` // zapis wymaga uprawnień administratora
@@ -269,6 +269,9 @@ func bezOkna(folder string) {
 		return
 	}
 	pyt, f, ok := "Zainstalować nieoficjalne spolszczenie?", instaluj, "Zainstalowane. W grze wejdź w Options, potem Text and Speech, i jako język tekstu wybierz Polski. Zastępuje on niemiecki, więc na liście może też być jako German."
+	if st == stanNowsze {
+		pyt, f, ok = "W grze jest nowsza wersja spolszczenia niż w tym launcherze. Usunąć ją?", odinstaluj, "Spolszczenie usunięte."
+	}
 	if st == stanAktualne {
 		pyt, f, ok = "Spolszczenie jest już zainstalowane. Usunąć je?", odinstaluj, "Spolszczenie usunięte."
 	}
