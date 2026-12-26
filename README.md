@@ -2,6 +2,7 @@
 
 <p align="center">
   <a href="https://github.com/dziadersgra/thimbleweed-park-pl/raw/main/pobierz/Spolszczenie-Thimbleweed-Park-reczne.zip"><img src="obrazki/pobierz-zip.png" width="400" alt="Pobierz ZIP do ręcznego wgrania"></a>
+  <a href="https://github.com/dziadersgra/thimbleweed-park-pl/raw/main/pobierz/Spolszczenie-Thimbleweed-Park.exe"><img src="obrazki/pobierz-launcher.png" width="400" alt="Pobierz launcher (.exe)"></a>
 </p>
 
 Nieoficjalne, fanowskie spolszczenie Thimbleweed Park na Windows. Przetłumaczone są dialogi, przedmioty, menu, notatki, dzienniki i nagrania z poczty głosowej. Głosy zostają angielskie.
@@ -14,13 +15,15 @@ Nieoficjalne, fanowskie spolszczenie Thimbleweed Park na Windows. Przetłumaczon
 
 **Aktualizacja:** pobierz ZIP jeszcze raz i podmień ten sam plik.
 
-**Launcher:** na razie nie ma go do pobrania. Microsoft Defender oznacza go jako `Trojan:Win32/Wacatac.B!ml`. Uważamy to za fałszywy alarm, ale dopóki Microsoft tego nie potwierdzi, używaj ZIP-a. W ZIP-ie nie ma żadnego programu, tylko plik z tłumaczeniem i instrukcja. Nie wyłączaj antywirusa, żeby uruchomić starszy launcher.
+**Launcher (starsza wersja 1.0):** [pobierz launcher](https://github.com/dziadersgra/thimbleweed-park-pl/raw/main/pobierz/Spolszczenie-Thimbleweed-Park.exe), uruchom go i kliknij „Zainstaluj”. Sam znajduje grę, ale wgrywa spolszczenie 1.0, bez polskich nagrań z poczty głosowej. Najnowsze spolszczenie jest w ZIP-ie. Jeśli masz już nowszą wersję, nie klikaj w tym launcherze „Zaktualizuj” ani „Zainstaluj”, bo wrócisz do 1.0.
+
+Nowsze launchery (1.1, 1.2 i 1.2.1) wycofaliśmy, bo Microsoft Defender oznaczał je jako `Trojan:Win32/Wacatac.B!ml`. Uważamy to za fałszywy alarm. Jeśli antywirus zablokuje też ten launcher, nie wyłączaj ochrony, tylko użyj ZIP-a: nie ma w nim żadnego programu.
 
 Potem w grze wejdź w Options → Text and Speech i jako język tekstu wybierz **Polski**. Spolszczenie zajmuje miejsce języka niemieckiego, więc jeśli menu gry jest jeszcze po angielsku, ta pozycja może nazywać się „German”. To ta sama opcja: po jej wybraniu gra będzie po polsku. Niemieckiego nie da się wybrać, dopóki spolszczenie jest zainstalowane.
 
 ## Usuwanie
 
-Skasuj `Resources\ThimbleweedPark.ggpack4` w folderze gry. Oryginalne pliki gry nie są zmieniane.
+Kliknij „Usuń spolszczenie” w launcherze albo skasuj `Resources\ThimbleweedPark.ggpack4` w folderze gry. Oryginalne pliki gry nie są zmieniane.
 
 ## Co warto wiedzieć
 
