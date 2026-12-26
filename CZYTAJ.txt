@@ -1,0 +1,22 @@
+THIMBLEWEED PARK PO POLSKU
+Nieoficjalne, fanowskie spolszczenie, wersja 1.0
+
+INSTALACJA RĘCZNA
+1. Zamknij grę.
+2. Otwórz folder gry. Na Steamie: prawy przycisk na grze > Zarządzaj > Przeglądaj pliki lokalne.
+3. Skopiuj plik ThimbleweedPark.ggpack4 z folderu Resources w tej paczce
+   do folderu Resources w grze (tam, gdzie leży ThimbleweedPark.ggpack1).
+   Jeśli taki plik już tam jest, masz inną modyfikację. Zrób jego kopię.
+4. Uruchom grę, wejdź w Options, potem Text and Speech, i jako język tekstu
+   wybierz Polski. Zastępuje on niemiecki, więc na liście może też być jako German.
+   Głosy zostają angielskie.
+
+USUWANIE
+Skasuj ThimbleweedPark.ggpack4 z folderu Resources w grze.
+Żaden oryginalny plik gry nie jest zmieniany.
+
+CO ZOSTAŁO PO ANGIELSKU
+Obrazkowe ekrany pomocy, szyldy w tle, reklama MMucasFlem, ulotka pizzerii
+i książki w bibliotece pisane przez osoby wspierające powstanie gry.
+
+Projekt fanowski, niezwiązany z Terrible Toybox. Potrzebna jest własna kopia gry.

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<title>Thimbleweed Park po polsku</title>
+<link rel="stylesheet" href="styl.css">
+<body>
+<header>
+  <div class="paski"></div>
+  <div class="miasteczko"></div>
+  <img class="logo" src="logo.png" alt="Niszownik" draggable="false">
+  <h1>Thimbleweed Park <span>po polsku</span></h1>
+</header>
+<main>
+  <div class="gora">
+    <div class="opis">
+      <h2 id="naglowek">Szukam gry…</h2>
+      <p id="folder"></p>
+    </div>
+    <button id="zmien" class="maly" data-akcja="folder">Zmień folder</button>
+  </div>
+  <p id="komunikat" role="status"></p>
+  <div class="przyciski">
+    <button id="glowny" class="glowny" data-akcja="instaluj">Zainstaluj</button>
+    <button id="admin" data-akcja="admin">Uruchom jako administrator</button>
+    <button id="usun" data-akcja="odinstaluj">Usuń spolszczenie</button>
+    <button class="link" data-akcja="zapisz">Zapisz pliki do ręcznego wgrania</button>
+  </div>
+  <p class="nota"><b>Nieoficjalne, fanowskie tłumaczenie, wersja <span id="wersja"></span>.</b><br>
+    Projekt niezwiązany z Terrible Toybox. Potrzebna jest własna kopia gry.</p>
+  <div class="kawa">
+    <div>
+      <strong>Podoba Ci się spolszczenie?</strong>
+      <p>Możesz podziękować kawą za czas włożony w pracę. To dobrowolne wsparcie, a nie opłata za pliki ani za grę.</p>
+    </div>
+    <button data-akcja="kawa">☕ Postaw kawę</button>
+  </div>
+</main>
+<footer>
+  <span>Twój <b>RADAR</b> na gry retro, indie i niszowe</span>
+  <button class="maly strona" data-akcja="strona">niszownik.pl</button>
+</footer>
+<script src="okno.js"></script>
+</body>
+</html>

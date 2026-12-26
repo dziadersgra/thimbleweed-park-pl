@@ -1,0 +1,14 @@
+#!/bin/bash
+# Buduje launcher i paczkę ręczną do wydanie/. Potrzebny Go i zip, działa na Linuksie, Macu i w Git Bash.
+# Najpierw skopiuj łatkę do dane/ThimbleweedPark.ggpack4.
+# Nazwy plików są celowo bez numeru wersji: przyciski w README pobierają je z folderu pobierz/, więc nowe wydanie wystarczy tam podmienić.
+set -e
+cd "$(dirname "$0")"
+rm -rf wydanie; mkdir -p wydanie/r/Resources
+go test ./...
+go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64
+GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "-s -w -H windowsgui" -o "wydanie/Spolszczenie-Thimbleweed-Park.exe" .
+cp dane/ThimbleweedPark.ggpack4 wydanie/r/Resources/
+sed 's/$/\r/' CZYTAJ.txt > wydanie/r/CZYTAJ.txt
+(cd wydanie/r; zip -qr "../Spolszczenie-Thimbleweed-Park-reczne.zip" .); rm -r wydanie/r
+(cd wydanie; sha256sum *.exe *.zip | tee SHA256.txt)
