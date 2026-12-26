@@ -23,11 +23,12 @@ import (
 )
 
 const (
-	tytul       = "Thimbleweed Park po polsku"
-	adresStrony = "https://niszownik.pl/"
-	adresKawy   = "https://buycoffee.to/niszownik"
-	szerokosc   = 860
-	wysokosc    = 674
+	tytul         = "Thimbleweed Park po polsku"
+	adresStrony   = "https://niszownik.pl/"
+	adresKawy     = "https://buycoffee.to/niszownik"
+	adresProjektu = "https://github.com/dziadersgra/thimbleweed-park-pl"
+	szerokosc     = 860
+	wysokosc      = 674
 )
 
 //go:embed wyglad
@@ -42,16 +43,25 @@ type Stan struct {
 	Blad      bool   `json:"blad"`
 	Admin     bool   `json:"admin"` // zapis wymaga uprawnień administratora
 	Zajete    bool   `json:"zajete"`
+	Praca     string `json:"praca"`    // co się dzieje, gdy zajete
+	Nowa      string `json:"nowa"`     // wersja do pobrania z GitHuba albo ""
+	BezSieci  bool   `json:"bezSieci"` // nie udało się sprawdzić aktualizacji
+	Launcher  bool   `json:"launcher"` // jest nowszy launcher
 }
 
 type program struct {
-	mu sync.Mutex
-	s  Stan
-	w  webview2.WebView
+	mu  sync.Mutex
+	s   Stan
+	w   webview2.WebView
+	cel wydanie // najnowsze znane wydanie
 }
 
 func opisz(err error) string {
 	switch {
+	case errors.Is(err, errSuma):
+		return "Pobrany plik nie zgadza się z opisem wersji, więc niczego nie zmieniłem. Tuż po wydaniu aktualizacji tak bywa. Spróbuj za kilka minut."
+	case errors.Is(err, errPobieranie):
+		return "Nie udało się pobrać aktualizacji i w grze nic się nie zmieniło. Sprawdź internet i spróbuj jeszcze raz."
 	case errors.Is(err, windows.ERROR_SHARING_VIOLATION), errors.Is(err, windows.ERROR_USER_MAPPED_FILE):
 		return "Plik jest w użyciu. Zamknij grę i spróbuj jeszcze raz."
 	case errors.Is(err, os.ErrPermission):
@@ -64,7 +74,7 @@ func opisz(err error) string {
 
 func (p *program) odswiez(kom string, err error) {
 	p.s.Komunikat, p.s.Blad, p.s.Admin = kom, false, false
-	st, e := sprawdz(p.s.Folder)
+	st, e := sprawdz(p.s.Folder, p.cel)
 	if e != nil {
 		st = ""
 	}
@@ -84,6 +94,25 @@ func (p *program) wyslij() {
 	p.w.Dispatch(func() { p.w.Eval(js) })
 }
 
+func (p *program) robi(co string) {
+	p.s.Praca = co
+	p.wyslij()
+}
+
+func (p *program) postep(procent int) {
+	p.robi(fmt.Sprintf("Pobieram wersję %s: %d%%", p.cel.Wersja, procent))
+}
+
+// szukajAktualizacji pyta GitHuba o najnowszą wersję. Bez internetu zostaje ta z launchera.
+func (p *program) szukajAktualizacji() {
+	cel, err := najnowsze()
+	p.cel, p.s.BezSieci, p.s.Nowa = cel, err != nil, ""
+	if cel.dane == nil {
+		p.s.Nowa = cel.Wersja
+	}
+	p.s.Launcher = nowsza(cel.Launcher, wersja)
+}
+
 // akcja jest wołana z okna. Praca idzie w tle, a wynik wraca przez pokaz(stan).
 func (p *program) akcja(co string) {
 	go func() {
@@ -91,7 +120,7 @@ func (p *program) akcja(co string) {
 			return
 		}
 		defer p.mu.Unlock()
-		p.s.Zajete = true
+		p.s.Zajete, p.s.Praca = true, ""
 		if co != "start" {
 			p.wyslij()
 		}
@@ -100,11 +129,21 @@ func (p *program) akcja(co string) {
 			if p.s.Folder == "" {
 				p.s.Folder = znajdzGre()
 			}
+			p.robi("Sprawdzam aktualizacje…")
+			p.szukajAktualizacji()
 			p.odswiez("", nil)
 		case "instaluj":
-			p.odswiez("Gotowe! W grze wejdź w Options, potem Text and Speech, i jako język tekstu wybierz Polski. Zastępuje on niemiecki, więc na liście może też być jako German.", instaluj(p.s.Folder))
+			w, err := wgraj(p.s.Folder, p.cel, p.postep)
+			kom := "Gotowe! W grze wejdź w Options, potem Text and Speech, i jako język tekstu wybierz Polski. Zastępuje on niemiecki, więc na liście może też być jako German."
+			if err == nil && w.Wersja != p.cel.Wersja {
+				kom = "Nie udało się pobrać wersji " + p.cel.Wersja + ", więc wgrałem wersję " + w.Wersja + " z launchera. Działa, a nowszą możesz pobrać później."
+			}
+			if errors.Is(err, errSuma) { // w międzyczasie mogło wyjść nowe wydanie
+				p.szukajAktualizacji()
+			}
+			p.odswiez(kom, err)
 		case "odinstaluj":
-			p.odswiez("Spolszczenie usunięte. Gra jest taka jak przedtem.", odinstaluj(p.s.Folder))
+			p.odswiez("Spolszczenie usunięte. Gra jest taka jak przedtem.", odinstaluj(p.s.Folder, p.cel))
 		case "folder":
 			d, err := zenity.SelectFile(zenity.Directory(), zenity.Title("Wskaż folder z grą Thimbleweed Park"), zenity.Attach(uintptr(p.w.Window())))
 			if err == nil {
@@ -122,16 +161,22 @@ func (p *program) akcja(co string) {
 		case "zapisz":
 			d, err := zenity.SelectFile(zenity.Directory(), zenity.Title("Gdzie zapisać pliki do ręcznego wgrania?"), zenity.Attach(uintptr(p.w.Window())))
 			if err == nil {
-				d, err = zapiszRecznie(d)
+				w, e := pobrane(p.cel, p.postep)
+				if e != nil {
+					w = wbudowane()
+				}
+				d, err = zapiszRecznie(d, w)
 				if err != nil {
 					p.s.Komunikat, p.s.Blad, p.s.Admin = "Nie udało się zapisać plików w tym miejscu. Wybierz inny folder, na przykład Pulpit.", true, false
 				} else {
-					p.s.Komunikat, p.s.Blad, p.s.Admin = "Pliki zapisane. Instrukcja jest w CZYTAJ.txt. Folder: "+d, false, false
+					p.s.Komunikat, p.s.Blad, p.s.Admin = "Pliki wersji "+w.Wersja+" zapisane. Instrukcja jest w CZYTAJ.txt. Folder: "+d, false, false
 					_ = otworz("open", d, "", "")
 				}
 			}
 		case "strona":
 			p.pokazStrone(adresStrony)
+		case "launcher":
+			p.pokazStrone(adresProjektu)
 		case "kawa":
 			p.pokazStrone(adresKawy)
 		case "admin":
@@ -198,11 +243,14 @@ func main() {
 		if *folder == "" {
 			*folder = znajdzGre()
 		}
-		f := instaluj
+		cel, _ := najnowsze()
+		var err error
 		if *odinst {
-			f = odinstaluj
+			err = odinstaluj(*folder, cel)
+		} else {
+			cel, err = wgraj(*folder, cel, nil)
 		}
-		if err := f(*folder); err != nil {
+		if err != nil {
 			fmt.Fprintln(os.Stderr, opisz(err))
 			os.Exit(1)
 		}
@@ -224,7 +272,7 @@ func main() {
 		if w != nil {
 			defer w.Destroy()
 			w.SetSize(szerokosc*dpi/96, wysokosc*dpi/96, webview2.HintFixed)
-			p := &program{w: w, s: Stan{Wersja: wersja, Folder: *folder}}
+			p := &program{w: w, cel: wbudowane(), s: Stan{Wersja: wersja, Folder: *folder}}
 			_ = w.Bind("akcja", p.akcja)
 			w.Navigate("http://" + l.Addr().String() + "/")
 			w.Run()
@@ -263,22 +311,24 @@ func bezOkna(folder string) {
 		}
 		folder = d
 	}
-	st, err := sprawdz(folder)
+	cel, _ := najnowsze()
+	st, err := sprawdz(folder, cel)
 	if err != nil {
 		zenity.Error(opisz(err), t)
 		return
 	}
-	pyt, f, ok := "Zainstalować nieoficjalne spolszczenie?", instaluj, "Zainstalowane. W grze wejdź w Options, potem Text and Speech, i jako język tekstu wybierz Polski. Zastępuje on niemiecki, więc na liście może też być jako German."
+	usun := func() error { return odinstaluj(folder, cel) }
+	pyt, f, ok := "Zainstalować nieoficjalne spolszczenie, wersja "+cel.Wersja+"?", func() error { _, err := wgraj(folder, cel, nil); return err }, "Zainstalowane. W grze wejdź w Options, potem Text and Speech, i jako język tekstu wybierz Polski. Zastępuje on niemiecki, więc na liście może też być jako German."
 	if st == stanNowsze {
-		pyt, f, ok = "W grze jest nowsza wersja spolszczenia niż w tym launcherze. Usunąć ją?", odinstaluj, "Spolszczenie usunięte."
+		pyt, f, ok = "W grze jest nowsza wersja spolszczenia niż w tym launcherze. Usunąć ją?", usun, "Spolszczenie usunięte."
 	}
 	if st == stanAktualne {
-		pyt, f, ok = "Spolszczenie jest już zainstalowane. Usunąć je?", odinstaluj, "Spolszczenie usunięte."
+		pyt, f, ok = "Spolszczenie jest już zainstalowane. Usunąć je?", usun, "Spolszczenie usunięte."
 	}
 	if zenity.Question(pyt+"\n\nFolder gry: "+folder, t) != nil {
 		return
 	}
-	if err := f(folder); err != nil {
+	if err := f(); err != nil {
 		zenity.Error(opisz(err), t)
 		return
 	}

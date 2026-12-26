@@ -16,7 +16,7 @@ func gra(t *testing.T) (dir, res string) {
 }
 func maStan(t *testing.T, dir, chce string) {
 	t.Helper()
-	if s, err := sprawdz(dir); err != nil || s != chce {
+	if s, err := sprawdz(dir, wbudowane()); err != nil || s != chce {
 		t.Fatalf("stan %q (%v), miał być %q", s, err, chce)
 	}
 }
@@ -25,22 +25,22 @@ func pliki(res string) int { e, _ := os.ReadDir(res); return len(e) }
 func TestPelnyCykl(t *testing.T) {
 	dir, res := gra(t)
 	maStan(t, dir, stanBrak)
-	if err := instaluj(dir); err != nil {
+	if err := instaluj(dir, wbudowane()); err != nil {
 		t.Fatal(err)
 	}
 	maStan(t, dir, stanAktualne)
 	maStan(t, res, stanAktualne) // wskazany od razu Resources
-	if err := instaluj(dir); err != nil {
+	if err := instaluj(dir, wbudowane()); err != nil {
 		t.Fatal(err)
 	}
-	if err := odinstaluj(dir); err != nil {
+	if err := odinstaluj(dir, wbudowane()); err != nil {
 		t.Fatal(err)
 	}
 	maStan(t, dir, stanBrak)
 	if pliki(res) != 1 {
 		t.Fatal("zostały śmieci")
 	}
-	if !errors.Is(odinstaluj(dir), errBrak) {
+	if !errors.Is(odinstaluj(dir, wbudowane()), errBrak) {
 		t.Fatal("brak błędu")
 	}
 }
@@ -50,15 +50,15 @@ func TestObcaModyfikacjaWraca(t *testing.T) {
 	cel := filepath.Join(res, plikLatki)
 	os.WriteFile(cel, []byte("koreański"), 0o644)
 	maStan(t, dir, stanObce)
-	if !errors.Is(odinstaluj(dir), errObcy) {
+	if !errors.Is(odinstaluj(dir, wbudowane()), errObcy) {
 		t.Fatal("usunęło cudzy plik")
 	}
 	for i := 0; i < 2; i++ { // druga instalacja nie gubi kopii
-		if err := instaluj(dir); err != nil {
+		if err := instaluj(dir, wbudowane()); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := odinstaluj(dir); err != nil {
+	if err := odinstaluj(dir, wbudowane()); err != nil {
 		t.Fatal(err)
 	}
 	if b, _ := os.ReadFile(cel); string(b) != "koreański" {
@@ -74,12 +74,12 @@ func TestAktualizacja(t *testing.T) {
 	org := latka
 	defer func() { latka = org }()
 	latka = []byte("stara wersja")
-	if err := instaluj(dir); err != nil {
+	if err := instaluj(dir, wbudowane()); err != nil {
 		t.Fatal(err)
 	}
 	latka = org
 	maStan(t, dir, stanStarsze)
-	if err := instaluj(dir); err != nil {
+	if err := instaluj(dir, wbudowane()); err != nil {
 		t.Fatal(err)
 	}
 	maStan(t, dir, stanAktualne)
@@ -91,13 +91,13 @@ func TestNieCofaNowszejWersji(t *testing.T) {
 	os.WriteFile(cel, []byte("przyszła łatka"), 0o644)
 	os.WriteFile(filepath.Join(res, plikZnacznik), []byte(`{"wersja":"99.0","sha256":"`+suma([]byte("przyszła łatka"))+`"}`), 0o644)
 	maStan(t, dir, stanNowsze)
-	if !errors.Is(instaluj(dir), errNowsza) {
+	if !errors.Is(instaluj(dir, wbudowane()), errNowsza) {
 		t.Fatal("cofnęło nowszą wersję")
 	}
 	if b, _ := os.ReadFile(cel); string(b) != "przyszła łatka" {
 		t.Fatal("zmieniło łatkę")
 	}
-	if err := odinstaluj(dir); err != nil {
+	if err := odinstaluj(dir, wbudowane()); err != nil {
 		t.Fatal(err)
 	}
 	maStan(t, dir, stanBrak)
@@ -116,23 +116,23 @@ func TestNowsza(t *testing.T) {
 
 func TestZlyFolder(t *testing.T) {
 	d := t.TempDir()
-	if !errors.Is(instaluj(d), errBrakGry) || pliki(d) != 0 {
+	if !errors.Is(instaluj(d, wbudowane()), errBrakGry) || pliki(d) != 0 {
 		t.Fatal("zainstalowało poza grą")
 	}
-	if !errors.Is(instaluj(""), errBrakGry) {
+	if !errors.Is(instaluj("", wbudowane()), errBrakGry) {
 		t.Fatal("pusty folder")
 	}
 }
 
 func TestZnacznikNieWychodziPozaFolder(t *testing.T) {
 	dir, res := gra(t)
-	if err := instaluj(dir); err != nil {
+	if err := instaluj(dir, wbudowane()); err != nil {
 		t.Fatal(err)
 	}
 	obcy := filepath.Join(dir, "wazny.txt")
 	os.WriteFile(obcy, []byte("x"), 0o644)
 	os.WriteFile(filepath.Join(res, plikZnacznik), []byte(`{"kopia":"../wazny.txt"}`), 0o644)
-	if err := odinstaluj(dir); err != nil {
+	if err := odinstaluj(dir, wbudowane()); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(obcy); err != nil {
@@ -148,7 +148,7 @@ func TestBiblioteki(t *testing.T) {
 }
 
 func TestZapiszRecznie(t *testing.T) {
-	d, err := zapiszRecznie(t.TempDir())
+	d, err := zapiszRecznie(t.TempDir(), wbudowane())
 	if err != nil {
 		t.Fatal(err)
 	}

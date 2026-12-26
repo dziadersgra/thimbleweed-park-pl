@@ -41,6 +41,7 @@ button:disabled { opacity:.45; cursor:default; }
 .maly { font-size:13px; padding:6px 14px; }
 .link { margin-left:auto; padding:11px 0; border-color:transparent; color:var(--blady); font-size:13px; font-weight:500; text-decoration:underline; text-underline-offset:4px; }
 .link:hover:not(:disabled) { border-color:transparent; color:var(--krem); }
+.wtekscie { padding:0; border:0; border-radius:3px; color:var(--zolty); font-size:13px; text-decoration:underline; text-underline-offset:3px; }
 .strona { background:#d80a1b; border-color:#d80a1b; color:#fff; }
 
 footer { flex:none; display:flex; align-items:center; gap:12px; padding:11px 32px; background:var(--ciemne); border-top:3px solid var(--p1); font-size:13px; }

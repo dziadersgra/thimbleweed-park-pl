@@ -13,12 +13,13 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
 
 const (
-	wersja       = "1.1.1"
+	wersja       = "1.2"
 	plikGry      = "ThimbleweedPark.ggpack1"
 	plikLatki    = "ThimbleweedPark.ggpack4"
 	plikZnacznik = "spolszczenie-pl.json"
@@ -45,9 +46,9 @@ var (
 
 const (
 	stanBrak     = "brak"     // nie ma pliku ggpack4
-	stanAktualne = "aktualne" // ta wersja łatki
+	stanAktualne = "aktualne" // najnowsza znana wersja łatki
 	stanStarsze  = "starsze"  // inna wersja tego spolszczenia
-	stanNowsze   = "nowsze"   // wersja tego spolszczenia nowsza niż w tym launcherze
+	stanNowsze   = "nowsze"   // wersja tego spolszczenia nowsza niż najnowsza znana
 	stanObce     = "obce"     // ggpack4 z innej modyfikacji
 )
 
@@ -110,8 +111,8 @@ func nowsza(a, b string) bool {
 	return false
 }
 
-// sprawdz mówi, co jest teraz w folderze gry.
-func sprawdz(dir string) (string, error) {
+// sprawdz mówi, co jest teraz w folderze gry w porównaniu z wydaniem cel.
+func sprawdz(dir string, cel wydanie) (string, error) {
 	d, err := folderPlikow(dir)
 	if err != nil {
 		return "", err
@@ -122,13 +123,13 @@ func sprawdz(dir string) (string, error) {
 		return stanBrak, nil
 	case err != nil:
 		return "", err
-	case s == suma(latka):
+	case s == cel.Sha256:
 		return stanAktualne, nil
-	case starszeWydania[s]:
+	case starszeWydania[s], slices.Contains(cel.Starsze, s):
 		return stanStarsze, nil
 	}
 	if z := czytajZnacznik(d); s == z.Sha256 {
-		if nowsza(z.Wersja, wersja) {
+		if nowsza(z.Wersja, cel.Wersja) {
 			return stanNowsze, nil
 		}
 		return stanStarsze, nil
@@ -137,8 +138,8 @@ func sprawdz(dir string) (string, error) {
 }
 
 // instaluj wgrywa łatkę. Cudzy ggpack4 odkłada na bok, a przy błędzie przywraca poprzedni stan.
-func instaluj(dir string) error {
-	stan, err := sprawdz(dir)
+func instaluj(dir string, w wydanie) error {
+	stan, err := sprawdz(dir, w)
 	if err != nil {
 		return err
 	}
@@ -147,12 +148,12 @@ func instaluj(dir string) error {
 	}
 	d, _ := folderPlikow(dir)
 	cel := filepath.Join(d, plikLatki)
-	z := znacznik{Wersja: wersja, Sha256: suma(latka), Kopia: czytajZnacznik(d).Kopia}
+	z := znacznik{Wersja: w.Wersja, Sha256: w.Sha256, Kopia: czytajZnacznik(d).Kopia}
 
 	// Najpierw cały plik pod nazwą tymczasową, żeby przerwanie nie zostawiło uszkodzonej łatki.
 	tmp := filepath.Join(d, "spolszczenie-pl.tmp")
 	defer os.Remove(tmp)
-	if err := os.WriteFile(tmp, latka, 0o644); err != nil {
+	if err := os.WriteFile(tmp, w.dane, 0o644); err != nil {
 		return err
 	}
 	if s, err := sumaPliku(tmp); err != nil || s != z.Sha256 {
@@ -187,8 +188,8 @@ func wolnaNazwa(d string) string {
 }
 
 // odinstaluj usuwa tylko pliki tego spolszczenia i przywraca odłożony ggpack4.
-func odinstaluj(dir string) error {
-	stan, err := sprawdz(dir)
+func odinstaluj(dir string, cel wydanie) error {
+	stan, err := sprawdz(dir, cel)
 	if err != nil {
 		return err
 	}
@@ -200,13 +201,13 @@ func odinstaluj(dir string) error {
 	}
 	d, _ := folderPlikow(dir)
 	z := czytajZnacznik(d)
-	cel := filepath.Join(d, plikLatki)
-	if err := os.Remove(cel); err != nil {
+	plik := filepath.Join(d, plikLatki)
+	if err := os.Remove(plik); err != nil {
 		return err
 	}
 	// Nazwa pochodzi z pliku na dysku, więc nie może wyjść poza folder gry.
 	if z.Kopia != "" && filepath.Base(z.Kopia) == z.Kopia {
-		if err := os.Rename(filepath.Join(d, z.Kopia), cel); err != nil && !errors.Is(err, os.ErrNotExist) {
+		if err := os.Rename(filepath.Join(d, z.Kopia), plik); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
 		}
 	}
@@ -219,14 +220,14 @@ func odinstaluj(dir string) error {
 const folderReczny = "Spolszczenie Thimbleweed Park - do wgrania"
 
 // zapiszRecznie zapisuje łatkę z instrukcją w podfolderze wskazanego miejsca i zwraca jego ścieżkę.
-func zapiszRecznie(dokad string) (string, error) {
+func zapiszRecznie(dokad string, w wydanie) (string, error) {
 	d := filepath.Join(dokad, folderReczny)
 	if err := os.MkdirAll(filepath.Join(d, "Resources"), 0o755); err != nil {
 		return "", err
 	}
-	if err := os.WriteFile(filepath.Join(d, "Resources", plikLatki), latka, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(d, "Resources", plikLatki), w.dane, 0o644); err != nil {
 		return "", err
 	}
-	txt := strings.ReplaceAll(strings.ReplaceAll(instrukcja, "\r\n", "\n"), "\n", "\r\n")
+	txt := strings.ReplaceAll(strings.ReplaceAll(w.instrukcja, "\r\n", "\n"), "\n", "\r\n")
 	return d, os.WriteFile(filepath.Join(d, "CZYTAJ.txt"), []byte(txt), 0o644)
 }
