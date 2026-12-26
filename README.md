@@ -13,7 +13,7 @@ Nieoficjalne, fanowskie spolszczenie Thimbleweed Park na Windows. Przetłumaczon
 
 **Launcher:** [pobierz launcher](https://github.com/dziadersgra/thimbleweed-park-pl/raw/main/pobierz/Spolszczenie-Thimbleweed-Park.exe), uruchom go i kliknij „Zainstaluj”. Launcher sam szuka gry ze Steama, GOG i Epic, a folder można też wskazać ręcznie. Program nie ma płatnego podpisu cyfrowego, więc Windows może ostrzec przed nieznanym wydawcą. Wtedy wybierz „Więcej informacji”, a potem „Uruchom mimo to”.
 
-**Aktualizacja:** od wersji 1.2 launcher przy starcie sprawdza na GitHubie, czy jest nowsze spolszczenie. Jeśli jest, kliknij „Zaktualizuj”, a launcher pobierze je i wgra do gry. Bez internetu wgrywa wersję, którą ma w sobie. Launchery 1.0, 1.1 i 1.1.1 tego nie potrafią, więc zamiast nich pobierz raz nowy. Launchera 1.0 już nie używaj: jego przycisk „Zaktualizuj” cofa spolszczenie do wersji 1.0.
+**Aktualizacja:** pobierz launcher jeszcze raz i uruchom ten nowy plik. Launcher nie pobiera niczego z internetu, wgrywa tylko wersję, którą ma w sobie. Launchera 1.0 już nie używaj: jego przycisk „Zaktualizuj” cofa spolszczenie do wersji 1.0.
 
 **Ręcznie:** [pobierz ZIP](https://github.com/dziadersgra/thimbleweed-park-pl/raw/main/pobierz/Spolszczenie-Thimbleweed-Park-reczne.zip), rozpakuj go i skopiuj `ThimbleweedPark.ggpack4` do folderu `Resources` w grze. Te same pliki zapisze też launcher: „Zapisz pliki do ręcznego wgrania”.
 
@@ -32,9 +32,9 @@ Kliknij „Usuń spolszczenie” w launcherze albo skasuj `Resources\Thimbleweed
 
 ## Zmiana wyglądu launchera
 
-Wygląd jest w folderze `wyglad/`: `styl.css` (kolory i układ), `logo.png` i `miasteczko.png` (obrazki), `index.html` (teksty). Podgląd bez budowania: otwórz `wyglad/index.html?podglad=brak` w przeglądarce, zamiast `brak` może być `aktualne`, `starsze`, `nowsze`, `obce`, `nic`, `blad`, `nowa`, `pobieranie` lub `bezsieci`. Ikona to `winres/ikona.png`.
+Wygląd jest w folderze `wyglad/`: `styl.css` (kolory i układ), `logo.png` i `miasteczko.png` (obrazki), `index.html` (teksty). Podgląd bez budowania: otwórz `wyglad/index.html?podglad=brak` w przeglądarce, zamiast `brak` może być `aktualne`, `starsze`, `nowsze`, `obce`, `nic` lub `blad`. Ikona to `winres/ikona.png`.
 
-Budowanie: skopiuj łatkę do `dane/` i uruchom `./buduj.sh`. Wydanie to podmiana wszystkich plików w `pobierz/` na te z `wydanie/`, w jednym commicie. Launchery u graczy zobaczą je dzięki `pobierz/wersja.json`.
+Budowanie: skopiuj łatkę do `dane/` i uruchom `./buduj.sh`.
 
 ## Autor
 
