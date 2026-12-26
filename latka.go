@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	wersja       = "1.0"
+	wersja       = "1.1"
 	plikGry      = "ThimbleweedPark.ggpack1"
 	plikLatki    = "ThimbleweedPark.ggpack4"
 	plikZnacznik = "spolszczenie-pl.json"
@@ -31,7 +31,9 @@ var instrukcja string
 
 // Sumy SHA-256 wcześniejszych wydań. Po zmianie łatki dopisz tu sumę poprzedniej,
 // żeby instalator rozpoznał też pliki wgrane ręcznie.
-var starszeWydania = map[string]bool{}
+var starszeWydania = map[string]bool{
+	"7c674d2a8a759f7f78b6a100c7ee6b128fb121cc74cce5fb4b90df49ffbbc61a": true, // 1.0
+}
 
 var (
 	errBrakGry = errors.New("w tym folderze nie ma plików Thimbleweed Park")

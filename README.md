@@ -5,7 +5,7 @@
   <a href="https://github.com/dziadersgra/thimbleweed-park-pl/raw/main/pobierz/Spolszczenie-Thimbleweed-Park-reczne.zip"><img src="obrazki/pobierz-zip.png" width="400" alt="Pobierz ZIP do ręcznego wgrania"></a>
 </p>
 
-Nieoficjalne, fanowskie spolszczenie Thimbleweed Park na Windows. Przetłumaczone są dialogi, przedmioty, menu, notatki i dzienniki. Głosy zostają angielskie.
+Nieoficjalne, fanowskie spolszczenie Thimbleweed Park na Windows. Przetłumaczone są dialogi, przedmioty, menu, notatki, dzienniki i nagrania z poczty głosowej. Głosy zostają angielskie.
 
 ![Launcher](podglad.png)
 

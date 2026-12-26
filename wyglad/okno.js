@@ -38,7 +38,7 @@ if (!window.akcja) {
   const p = new URLSearchParams(location.search).get("podglad") || "brak";
   window.akcja = a => console.log("akcja:", a);
   pokaz({
-    wersja: "1.0", stan: p === "nic" ? "" : p === "blad" ? "brak" : p,
+    wersja: "1.1", stan: p === "nic" ? "" : p === "blad" ? "brak" : p,
     folder: p === "nic" ? "" : "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Thimbleweed Park",
     komunikat: p === "blad" ? "Windows nie pozwala zapisać w folderze gry. Zamknij grę, a jeśli to nie pomoże, uruchom instalator jako administrator."
       : p === "aktualne" ? "Gotowe! W grze wejdź w Options, potem Text and Speech, i jako język tekstu wybierz Polski. Zastępuje on niemiecki, więc na liście może też być jako German." : "",
