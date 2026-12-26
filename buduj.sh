@@ -9,7 +9,8 @@ cd "$(dirname "$0")"
 rm -rf wydanie; mkdir -p wydanie/r/Resources
 go test ./...
 go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64
-GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "-s -w -H windowsgui" -o "wydanie/Spolszczenie-Thimbleweed-Park.exe" .
+# Bez -s -w: Defender częściej fałszywie alarmuje na programy Go z usuniętymi symbolami.
+GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "-H windowsgui" -o "wydanie/Spolszczenie-Thimbleweed-Park.exe" .
 cp dane/ThimbleweedPark.ggpack4 wydanie/r/Resources/
 sed 's/$/\r/' CZYTAJ.txt > wydanie/r/CZYTAJ.txt
 (cd wydanie/r; zip -qr "../Spolszczenie-Thimbleweed-Park-reczne.zip" .); rm -r wydanie/r
