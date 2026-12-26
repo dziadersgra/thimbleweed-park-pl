@@ -1,27 +1,26 @@
 # Thimbleweed Park po polsku
 
 <p align="center">
-  <a href="https://github.com/dziadersgra/thimbleweed-park-pl/raw/main/pobierz/Spolszczenie-Thimbleweed-Park.exe"><img src="obrazki/pobierz-launcher.png" width="400" alt="Pobierz launcher (.exe)"></a>
   <a href="https://github.com/dziadersgra/thimbleweed-park-pl/raw/main/pobierz/Spolszczenie-Thimbleweed-Park-reczne.zip"><img src="obrazki/pobierz-zip.png" width="400" alt="Pobierz ZIP do ręcznego wgrania"></a>
 </p>
 
 Nieoficjalne, fanowskie spolszczenie Thimbleweed Park na Windows. Przetłumaczone są dialogi, przedmioty, menu, notatki, dzienniki i nagrania z poczty głosowej. Głosy zostają angielskie.
 
-![Launcher](podglad.png)
-
 ## Instalacja
 
-**Launcher:** [pobierz launcher](https://github.com/dziadersgra/thimbleweed-park-pl/raw/main/pobierz/Spolszczenie-Thimbleweed-Park.exe), uruchom go i kliknij „Zainstaluj”. Launcher sam szuka gry ze Steama, GOG i Epic, a folder można też wskazać ręcznie. Program nie ma płatnego podpisu cyfrowego, więc Windows może ostrzec przed nieznanym wydawcą. Wtedy wybierz „Więcej informacji”, a potem „Uruchom mimo to”.
+1. [Pobierz ZIP](https://github.com/dziadersgra/thimbleweed-park-pl/raw/main/pobierz/Spolszczenie-Thimbleweed-Park-reczne.zip) i rozpakuj go: prawy przycisk myszy → „Wyodrębnij wszystkie”.
+2. Zamknij grę i otwórz jej folder. Na Steamie: prawy przycisk na grze → Zarządzaj → Przeglądaj pliki lokalne.
+3. Skopiuj `ThimbleweedPark.ggpack4` z folderu `Resources` w paczce do folderu `Resources` w grze, tam, gdzie leży `ThimbleweedPark.ggpack1`.
 
-**Aktualizacja:** od wersji 1.2 launcher przy starcie sprawdza na GitHubie, czy jest nowsze spolszczenie. Jeśli jest, kliknij „Zaktualizuj”, a launcher pobierze je i wgra do gry. Bez internetu wgrywa wersję, którą ma w sobie. Launchery 1.0, 1.1 i 1.1.1 tego nie potrafią, więc zamiast nich pobierz raz nowy. Launchera 1.0 już nie używaj: jego przycisk „Zaktualizuj” cofa spolszczenie do wersji 1.0.
+**Aktualizacja:** pobierz ZIP jeszcze raz i podmień ten sam plik.
 
-**Ręcznie:** [pobierz ZIP](https://github.com/dziadersgra/thimbleweed-park-pl/raw/main/pobierz/Spolszczenie-Thimbleweed-Park-reczne.zip), rozpakuj go i skopiuj `ThimbleweedPark.ggpack4` do folderu `Resources` w grze. Te same pliki zapisze też launcher: „Zapisz pliki do ręcznego wgrania”.
+**Launcher:** na razie nie ma go do pobrania. Microsoft Defender oznacza go jako `Trojan:Win32/Wacatac.B!ml`. Uważamy to za fałszywy alarm, ale dopóki Microsoft tego nie potwierdzi, używaj ZIP-a. W ZIP-ie nie ma żadnego programu, tylko plik z tłumaczeniem i instrukcja. Nie wyłączaj antywirusa, żeby uruchomić starszy launcher.
 
 Potem w grze wejdź w Options → Text and Speech i jako język tekstu wybierz **Polski**. Spolszczenie zajmuje miejsce języka niemieckiego, więc jeśli menu gry jest jeszcze po angielsku, ta pozycja może nazywać się „German”. To ta sama opcja: po jej wybraniu gra będzie po polsku. Niemieckiego nie da się wybrać, dopóki spolszczenie jest zainstalowane.
 
 ## Usuwanie
 
-Kliknij „Usuń spolszczenie” w launcherze albo skasuj `Resources\ThimbleweedPark.ggpack4`. Oryginalne pliki gry nie są zmieniane.
+Skasuj `Resources\ThimbleweedPark.ggpack4` w folderze gry. Oryginalne pliki gry nie są zmieniane.
 
 ## Co warto wiedzieć
 
