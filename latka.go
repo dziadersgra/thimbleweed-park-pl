@@ -5,7 +5,6 @@ package main
 
 import (
 	"crypto/sha256"
-	_ "embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -18,38 +17,21 @@ import (
 	"strings"
 )
 
-const (
-	wersja       = "1.2.1"
-	plikGry      = "ThimbleweedPark.ggpack1"
-	plikLatki    = "ThimbleweedPark.ggpack4"
-	plikZnacznik = "spolszczenie-pl.json"
-)
-
-//go:embed dane/ThimbleweedPark.ggpack4
-var latka []byte
-
-//go:embed CZYTAJ.txt
-var instrukcja string
-
-// Sumy SHA-256 wcześniejszych wydań. Po zmianie łatki dopisz tu sumę poprzedniej,
-// żeby instalator rozpoznał też pliki wgrane ręcznie.
-var starszeWydania = map[string]bool{
-	"7c674d2a8a759f7f78b6a100c7ee6b128fb121cc74cce5fb4b90df49ffbbc61a": true, // 1.0
-}
+const wersjaLaunchera = "2.0"
 
 var (
-	errBrakGry = errors.New("w tym folderze nie ma plików Thimbleweed Park")
-	errObcy    = errors.New("w folderze gry jest inny plik ThimbleweedPark.ggpack4, który nie pochodzi z tego spolszczenia, więc go nie usuwam")
-	errNowsza  = errors.New("w grze jest nowsza wersja spolszczenia niż w tym launcherze. Pobierz najnowszy launcher albo najpierw usuń spolszczenie")
+	errBrakGry = errors.New("w tym folderze nie ma tej gry")
+	errObcy    = errors.New("w folderze gry jest plik z innej modyfikacji, który nie pochodzi z tego spolszczenia, więc go nie usuwam")
+	errNowsza  = errors.New("w grze jest nowsza wersja spolszczenia niż na GitHubie, więc jej nie cofam")
 	errBrak    = errors.New("spolszczenie nie jest zainstalowane")
 )
 
 const (
-	stanBrak     = "brak"     // nie ma pliku ggpack4
+	stanBrak     = "brak"     // nie ma pliku łatki
 	stanAktualne = "aktualne" // najnowsza znana wersja łatki
 	stanStarsze  = "starsze"  // inna wersja tego spolszczenia
 	stanNowsze   = "nowsze"   // wersja tego spolszczenia nowsza niż najnowsza znana
-	stanObce     = "obce"     // ggpack4 z innej modyfikacji
+	stanObce     = "obce"     // plik z innej modyfikacji
 )
 
 type znacznik struct {
@@ -58,13 +40,13 @@ type znacznik struct {
 	Kopia  string `json:"kopia,omitempty"`
 }
 
-// folderPlikow zwraca folder, w którym leży ggpack1: wskazany albo jego podfolder Resources.
+// folderPlikow zwraca folder, w którym leży plik gry: wskazany albo jego podfolder.
 func folderPlikow(dir string) (string, error) {
 	if dir == "" {
 		return "", errBrakGry
 	}
-	for _, d := range []string{filepath.Join(dir, "Resources"), dir} {
-		if st, err := os.Stat(filepath.Join(d, plikGry)); err == nil && st.Mode().IsRegular() {
+	for _, d := range []string{filepath.Join(dir, gra.Podfolder), dir} {
+		if st, err := os.Stat(filepath.Join(d, gra.PlikGry)); err == nil && st.Mode().IsRegular() {
 			return d, nil
 		}
 	}
@@ -87,7 +69,7 @@ func sumaPliku(p string) (string, error) {
 }
 
 func czytajZnacznik(d string) (z znacznik) {
-	if b, err := os.ReadFile(filepath.Join(d, plikZnacznik)); err == nil {
+	if b, err := os.ReadFile(filepath.Join(d, gra.Znacznik)); err == nil {
 		_ = json.Unmarshal(b, &z)
 	}
 	return z
@@ -111,13 +93,14 @@ func nowsza(a, b string) bool {
 	return false
 }
 
-// sprawdz mówi, co jest teraz w folderze gry w porównaniu z wydaniem cel.
+// sprawdz mówi, co jest teraz w folderze gry w porównaniu z najnowszym wydaniem cel.
+// Gdy cel jest nieznany (brak internetu), każda rozpoznana łatka jest „aktualna”.
 func sprawdz(dir string, cel wydanie) (string, error) {
 	d, err := folderPlikow(dir)
 	if err != nil {
 		return "", err
 	}
-	s, err := sumaPliku(filepath.Join(d, plikLatki))
+	s, err := sumaPliku(filepath.Join(d, gra.PlikLatki))
 	switch {
 	case errors.Is(err, os.ErrNotExist):
 		return stanBrak, nil
@@ -125,10 +108,16 @@ func sprawdz(dir string, cel wydanie) (string, error) {
 		return "", err
 	case s == cel.Sha256:
 		return stanAktualne, nil
-	case starszeWydania[s], slices.Contains(cel.Starsze, s):
+	}
+	z := czytajZnacznik(d)
+	znana := slices.Contains(gra.ZnaneSumy, s) || slices.Contains(cel.Starsze, s)
+	if znana && cel.znane() {
 		return stanStarsze, nil
 	}
-	if z := czytajZnacznik(d); s == z.Sha256 {
+	if znana || s == z.Sha256 {
+		if !cel.znane() {
+			return stanAktualne, nil
+		}
 		if nowsza(z.Wersja, cel.Wersja) {
 			return stanNowsze, nil
 		}
@@ -137,7 +126,7 @@ func sprawdz(dir string, cel wydanie) (string, error) {
 	return stanObce, nil
 }
 
-// instaluj wgrywa łatkę. Cudzy ggpack4 odkłada na bok, a przy błędzie przywraca poprzedni stan.
+// instaluj wgrywa łatkę. Cudzy plik odkłada na bok, a przy błędzie przywraca poprzedni stan.
 func instaluj(dir string, w wydanie) error {
 	stan, err := sprawdz(dir, w)
 	if err != nil {
@@ -147,7 +136,7 @@ func instaluj(dir string, w wydanie) error {
 		return errNowsza
 	}
 	d, _ := folderPlikow(dir)
-	cel := filepath.Join(d, plikLatki)
+	cel := filepath.Join(d, gra.PlikLatki)
 	z := znacznik{Wersja: w.Wersja, Sha256: w.Sha256, Kopia: czytajZnacznik(d).Kopia}
 
 	// Najpierw cały plik pod nazwą tymczasową, żeby przerwanie nie zostawiło uszkodzonej łatki.
@@ -175,19 +164,19 @@ func instaluj(dir string, w wydanie) error {
 		return err
 	}
 	b, _ := json.MarshalIndent(z, "", "  ")
-	return os.WriteFile(filepath.Join(d, plikZnacznik), b, 0o644)
+	return os.WriteFile(filepath.Join(d, gra.Znacznik), b, 0o644)
 }
 
 func wolnaNazwa(d string) string {
 	for i := 1; ; i++ {
-		n := fmt.Sprintf("kopia%d-%s.bak", i, plikLatki)
+		n := fmt.Sprintf("kopia%d-%s.bak", i, gra.PlikLatki)
 		if _, err := os.Lstat(filepath.Join(d, n)); errors.Is(err, os.ErrNotExist) {
 			return n
 		}
 	}
 }
 
-// odinstaluj usuwa tylko pliki tego spolszczenia i przywraca odłożony ggpack4.
+// odinstaluj usuwa tylko pliki tego spolszczenia i przywraca odłożony plik.
 func odinstaluj(dir string, cel wydanie) error {
 	stan, err := sprawdz(dir, cel)
 	if err != nil {
@@ -201,7 +190,7 @@ func odinstaluj(dir string, cel wydanie) error {
 	}
 	d, _ := folderPlikow(dir)
 	z := czytajZnacznik(d)
-	plik := filepath.Join(d, plikLatki)
+	plik := filepath.Join(d, gra.PlikLatki)
 	if err := os.Remove(plik); err != nil {
 		return err
 	}
@@ -211,21 +200,21 @@ func odinstaluj(dir string, cel wydanie) error {
 			return err
 		}
 	}
-	if err := os.Remove(filepath.Join(d, plikZnacznik)); err != nil && !errors.Is(err, os.ErrNotExist) {
+	if err := os.Remove(filepath.Join(d, gra.Znacznik)); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
 	return nil
 }
 
-const folderReczny = "Spolszczenie Thimbleweed Park - do wgrania"
+var folderReczny = "Spolszczenie " + gra.Tytul + " - do wgrania"
 
 // zapiszRecznie zapisuje łatkę z instrukcją w podfolderze wskazanego miejsca i zwraca jego ścieżkę.
 func zapiszRecznie(dokad string, w wydanie) (string, error) {
 	d := filepath.Join(dokad, folderReczny)
-	if err := os.MkdirAll(filepath.Join(d, "Resources"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(d, gra.Podfolder), 0o755); err != nil {
 		return "", err
 	}
-	if err := os.WriteFile(filepath.Join(d, "Resources", plikLatki), w.dane, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(d, gra.Podfolder, gra.PlikLatki), w.dane, 0o644); err != nil {
 		return "", err
 	}
 	txt := strings.ReplaceAll(strings.ReplaceAll(w.instrukcja, "\r\n", "\n"), "\n", "\r\n")

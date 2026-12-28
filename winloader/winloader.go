@@ -13,6 +13,9 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+// Folder to nazwa folderu w LOCALAPPDATA, do którego trafia WebView2Loader.dll.
+var Folder = "Spolszczenia"
+
 type Proc interface {
 	Call(a ...uint64) (r1, r2 uint64, lastErr error)
 }
@@ -43,7 +46,7 @@ func (f funkcja) Call(a ...uint64) (uint64, uint64, error) {
 
 // LoadFromMemory zachowuje nazwę oryginału, ale ładuje bibliotekę z pliku.
 func LoadFromMemory(data []byte) (Module, error) {
-	d := filepath.Join(os.Getenv("LOCALAPPDATA"), "SpolszczenieTWP")
+	d := filepath.Join(os.Getenv("LOCALAPPDATA"), Folder)
 	if err := os.MkdirAll(d, 0o755); err != nil {
 		return nil, err
 	}

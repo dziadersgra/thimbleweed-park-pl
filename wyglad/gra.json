@@ -1,0 +1,20 @@
+{
+  "tytul": "Thimbleweed Park",
+  "adres": "https://raw.githubusercontent.com/dziadersgra/thimbleweed-park-pl/main/pobierz/",
+  "paczka": "Spolszczenie-Thimbleweed-Park-reczne.zip",
+  "projekt": "https://github.com/dziadersgra/thimbleweed-park-pl",
+  "steam": 569860,
+  "foldery": ["Thimbleweed Park"],
+  "program": "ThimbleweedPark.exe",
+  "podfolder": "Resources",
+  "plikGry": "ThimbleweedPark.ggpack1",
+  "plikLatki": "ThimbleweedPark.ggpack4",
+  "znacznik": "spolszczenie-pl.json",
+  "daneProgramu": "SpolszczenieTWP",
+  "znaneSumy": [
+    "7c674d2a8a759f7f78b6a100c7ee6b128fb121cc74cce5fb4b90df49ffbbc61a",
+    "605765ee480e1d29b5379daaa3ff276ae3b1a74fbb5679439a02a4fd2ea941fc"
+  ],
+  "poInstalacji": "W grze wejdź w Options, potem Text and Speech, i jako język tekstu wybierz Polski. Zastępuje on niemiecki, więc na liście może też być jako German.",
+  "wlasciciel": "Projekt niezwiązany z Terrible Toybox. Potrzebna jest własna kopia gry."
+}

@@ -8,8 +8,6 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-const nazwaFolderu = "Thimbleweed Park"
-
 // znajdzGre szuka gry w bibliotekach Steam, GOG i Epic. Zwraca "" gdy nic nie znajdzie.
 func znajdzGre() string {
 	for _, d := range append(append(kandydaciSteam(), kandydaciGOG()...), kandydaciEpic()...) {
@@ -18,6 +16,13 @@ func znajdzGre() string {
 		}
 	}
 	return ""
+}
+
+func foldery(w string) (out []string) {
+	for _, n := range gra.Foldery {
+		out = append(out, filepath.Join(w, n))
+	}
+	return out
 }
 
 func zRejestru(k registry.Key, sciezka, nazwa string) string {
@@ -44,7 +49,7 @@ func kandydaciSteam() (out []string) {
 			bib = append(bib, bibliotekiSteam(string(b))...)
 		}
 		for _, l := range bib {
-			out = append(out, filepath.Join(l, "steamapps", "common", nazwaFolderu))
+			out = append(out, foldery(filepath.Join(l, "steamapps", "common"))...)
 		}
 	}
 	return out
@@ -61,7 +66,8 @@ func kandydaciGOG() (out []string) {
 			}
 		}
 	}
-	return append(out, `C:\GOG Games\`+nazwaFolderu, filepath.Join(os.Getenv("ProgramFiles(x86)"), "GOG Galaxy", "Games", nazwaFolderu))
+	out = append(out, foldery(`C:\GOG Games`)...)
+	return append(out, foldery(filepath.Join(os.Getenv("ProgramFiles(x86)"), "GOG Galaxy", "Games"))...)
 }
 
 func kandydaciEpic() (out []string) {

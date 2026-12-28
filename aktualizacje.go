@@ -1,7 +1,8 @@
 package main
 
-// Aktualizacje: launcher czyta z repozytorium pobierz/wersja.json, a łatkę wyciąga z tej samej
-// paczki ZIP, którą pobiera się do ręcznego wgrania. Bez internetu zostaje wersja z launchera.
+// Aktualizacje: launcher czyta z GitHuba wersja.json, a łatkę wyciąga z tej samej paczki ZIP,
+// którą pobiera się do ręcznego wgrania. Sam nie ma w sobie spolszczenia, więc nowa łatka
+// nie wymaga nowego launchera.
 
 import (
 	"archive/zip"
@@ -12,20 +13,20 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"path"
 	"regexp"
 	"time"
 )
 
 const (
 	plikWersji   = "wersja.json"
-	plikPaczki   = "Spolszczenie-Thimbleweed-Park-reczne.zip"
 	limitPliku   = 200 << 20
 	czasWersji   = 6 * time.Second
 	czasBezruchu = 30 * time.Second // tyle pobieranie może stać w miejscu
 )
 
 // Zmienna, a nie stała, żeby testy mogły podstawić własny serwer.
-var adresPobierania = "https://raw.githubusercontent.com/dziadersgra/thimbleweed-park-pl/main/pobierz/"
+var adresPobierania = gra.Adres
 
 var (
 	errPobieranie = errors.New("nie udało się pobrać aktualizacji")
@@ -34,20 +35,20 @@ var (
 	reSuma        = regexp.MustCompile(`^[0-9a-f]{64}$`)
 )
 
-// wydanie to jedna wersja spolszczenia: ta z launchera albo ta z GitHuba.
+// wydanie to jedna wersja spolszczenia, opisana w wersja.json.
 type wydanie struct {
 	Wersja   string   `json:"wersja"`
-	Sha256   string   `json:"sha256"`   // suma pliku ggpack4
+	Sha256   string   `json:"sha256"`   // suma pliku łatki
 	Starsze  []string `json:"starsze"`  // sumy wcześniejszych łatek
+	Zmiany   string   `json:"zmiany"`   // jedno zdanie o nowościach, pokazywane graczom
 	Launcher string   `json:"launcher"` // najstarszy launcher, którego warto jeszcze używać
 
 	dane       []byte // puste, dopóki łatka nie jest pobrana
 	instrukcja string
 }
 
-func wbudowane() wydanie {
-	return wydanie{Wersja: wersja, Sha256: suma(latka), dane: latka, instrukcja: instrukcja}
-}
+// znane mówi, czy udało się odczytać opis najnowszej wersji.
+func (w wydanie) znane() bool { return w.Sha256 != "" }
 
 func pobierz(ctx context.Context, plik string, postep func(int)) ([]byte, error) {
 	ctx, stop := context.WithCancel(ctx)
@@ -91,33 +92,30 @@ func pobierz(ctx context.Context, plik string, postep func(int)) ([]byte, error)
 	}
 }
 
-// najnowsze zwraca nowsze z dwóch wydań: tego z launchera i tego z GitHuba.
-// Przy błędzie zwraca wydanie z launchera, więc wynik zawsze nadaje się do użycia.
+// najnowsze odczytuje z GitHuba opis najnowszego wydania. Przy błędzie wydanie jest nieznane.
 func najnowsze() (wydanie, error) {
-	w := wbudowane()
 	ctx, stop := context.WithTimeout(context.Background(), czasWersji)
 	defer stop()
 	b, err := pobierz(ctx, plikWersji, nil)
 	if err != nil {
-		return w, err
+		return wydanie{}, err
 	}
-	var z wydanie
-	if err := json.Unmarshal(b, &z); err != nil || !reWersja.MatchString(z.Wersja) || !reSuma.MatchString(z.Sha256) {
-		return w, fmt.Errorf("%w: zły opis wersji", errPobieranie)
+	var w wydanie
+	if err := json.Unmarshal(b, &w); err != nil || !reWersja.MatchString(w.Wersja) || !reSuma.MatchString(w.Sha256) {
+		return wydanie{}, fmt.Errorf("%w: zły opis wersji", errPobieranie)
 	}
-	w.Launcher, w.Starsze = z.Launcher, z.Starsze
-	if !nowsza(z.Wersja, w.Wersja) || z.Sha256 == w.Sha256 {
-		return w, nil
-	}
-	return z, nil
+	return w, nil
 }
 
 // pobrane uzupełnia wydanie o łatkę i instrukcję z paczki ZIP i sprawdza sumę łatki.
 func pobrane(w wydanie, postep func(int)) (wydanie, error) {
+	if !w.znane() {
+		return w, errPobieranie
+	}
 	if w.dane != nil {
 		return w, nil
 	}
-	b, err := pobierz(context.Background(), plikPaczki, postep)
+	b, err := pobierz(context.Background(), gra.Paczka, postep)
 	if err != nil {
 		return w, err
 	}
@@ -125,7 +123,7 @@ func pobrane(w wydanie, postep func(int)) (wydanie, error) {
 	if err != nil {
 		return w, fmt.Errorf("%w: %v", errPobieranie, err)
 	}
-	dane, err := zPaczki(z, "Resources/"+plikLatki)
+	dane, err := zPaczki(z, path.Join(gra.Podfolder, gra.PlikLatki))
 	if err != nil {
 		return w, err
 	}
@@ -153,24 +151,18 @@ func zPaczki(z *zip.Reader, nazwa string) ([]byte, error) {
 	return b, nil
 }
 
-// wgraj instaluje wydanie cel, w razie potrzeby najpierw je pobierając, i zwraca to, co trafiło do gry.
-// Gdy pobieranie się nie uda, wgrywa wersję z launchera, ale tylko jeśli nie cofnie to gry.
-func wgraj(dir string, cel wydanie, postep func(int)) (wydanie, error) {
+// wgraj pobiera wydanie cel i instaluje je. Gdy coś się nie uda, w grze zostaje to, co było.
+func wgraj(dir string, cel wydanie, postep func(int)) error {
 	stan, err := sprawdz(dir, cel)
 	if err != nil {
-		return cel, err
+		return err
 	}
 	if stan == stanNowsze {
-		return cel, errNowsza
+		return errNowsza
 	}
 	w, err := pobrane(cel, postep)
 	if err != nil {
-		zapas := wbudowane()
-		s, e := sprawdz(dir, zapas)
-		if e != nil || !(s == stanBrak || s == stanStarsze || s == stanObce && stan == stanObce) {
-			return cel, err
-		}
-		w = zapas
+		return err
 	}
-	return w, instaluj(dir, w)
+	return instaluj(dir, w)
 }
